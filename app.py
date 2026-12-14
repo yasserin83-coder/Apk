@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import requests
-from flask import Flask, g, jsonify, render_template, request, session
+from flask import Flask, g, jsonify, request, session
 from flask_socketio import SocketIO, emit, join_room
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -21,8 +21,6 @@ except ImportError:
     RealDictCursor = None
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
-os.makedirs(TEMPLATES_DIR, exist_ok=True)
 
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
@@ -31,7 +29,7 @@ DB_PATH = os.getenv("DB_PATH", os.path.join(BASE_DIR, "app_data.db"))
 if not USE_POSTGRES:
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
 
-app = Flask(__name__, template_folder=TEMPLATES_DIR)
+app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-this-secret-key-2026")
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
@@ -507,7 +505,7 @@ def get_or_create_today_quiz(db, date_str_val: str):
 
 @app.route("/")
 def index():
-    return render_template("home.html")
+    return jsonify({"ok": True, "status": "online"})
 
 
 @app.route("/api/register", methods=["POST"])
