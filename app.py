@@ -304,12 +304,16 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS asked_quiz_date TEXT")
             conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS asked_quiz_ids TEXT NOT NULL DEFAULT '[]'")
 
-        admin_row = conn.execute("SELECT id FROM users WHERE email = ?", (ADMIN_EMAIL,)).fetchone()
+        admin_row = conn.execute(
+            "SELECT id FROM users WHERE email = ? OR nickname = ?",
+            (ADMIN_EMAIL, "الإدارة"),
+        ).fetchone()
         if not admin_row:
             conn.execute(
                 """
                 INSERT INTO users (email, password_hash, nickname, points, is_admin, created_at)
                 VALUES (?, ?, ?, ?, 1, ?)
+                ON CONFLICT DO NOTHING
                 """,
                 (ADMIN_EMAIL, generate_password_hash(ADMIN_PASSWORD), "الإدارة", 99999, utc_now().isoformat()),
             )
