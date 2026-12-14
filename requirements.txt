@@ -1,5 +1,0 @@
-flask
-flask-socketio
-requests
-werkzeug
-psycopg2-binary
