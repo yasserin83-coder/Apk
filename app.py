@@ -35,7 +35,6 @@ app = Flask(__name__, template_folder=TEMPLATES_DIR)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-this-secret-key-2026")
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
-# إعدادات الكوكيز لتوافق WebView في تطبيقات .apk مع روابط HTTPS
 app.config["SESSION_COOKIE_SAMESITE"] = "None"
 app.config["SESSION_COOKIE_SECURE"] = os.getenv("COOKIE_SECURE", "true").lower() != "false"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -145,11 +144,17 @@ class DbConn:
                     last_id = fetched["id"]
                 return DbCursor(cur, True, last_id)
             except Exception:
+                self._conn.rollback()
                 if has_conflict:
                     cur.execute(q, params)
                     return DbCursor(cur, True, None)
                 raise
-        cur.execute(q, params)
+        try:
+            cur.execute(q, params)
+        except Exception:
+            if self.is_postgres:
+                self._conn.rollback()
+            raise
         if not self.is_postgres:
             last_id = cur.lastrowid
         return DbCursor(cur, self.is_postgres, last_id)
@@ -520,21 +525,33 @@ def api_register():
         return jsonify({"ok": False, "error": "الاسم المستعار يجب أن يكون بين 2 و20 حرفاً."})
 
     db = get_db()
-    exists = db.execute("SELECT id FROM users WHERE email = ? OR nickname = ?", (email, nickname)).fetchone()
-    if exists:
-        return jsonify({"ok": False, "error": "البريد الإلكتروني أو الاسم المستعار مستخدم مسبقاً."})
+    try:
+        exists = db.execute(
+            "SELECT id FROM users WHERE email = ? OR nickname = ?",
+            (email, nickname),
+        ).fetchone()
+        if exists:
+            return jsonify({"ok": False, "error": "البريد الإلكتروني أو الاسم المستعار مستخدم مسبقاً."})
 
-    now = utc_now().isoformat()
-    cur = db.execute(
-        """
-        INSERT INTO users (email, password_hash, nickname, points, is_admin, created_at)
-        VALUES (?, ?, ?, 0, 0, ?)
-        """,
-        (email, generate_password_hash(password), nickname, now),
-    )
-    uid = cur.lastrowid
-    push_notification(db, "مرحباً بك!", f"أهلاً بك يا {nickname}! ابدأ بجمع النقاط من المهام اليومية والألعاب.", uid)
-    db.commit()
+        now = utc_now().isoformat()
+        cur = db.execute(
+            """
+            INSERT INTO users (email, password_hash, nickname, points, is_admin, created_at)
+            VALUES (?, ?, ?, 0, 0, ?)
+            """,
+            (email, generate_password_hash(password), nickname, now),
+        )
+        uid = cur.lastrowid
+        push_notification(
+            db,
+            "مرحباً بك!",
+            f"أهلاً بك يا {nickname}! ابدأ بجمع النقاط من المهام اليومية والألعاب.",
+            uid,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        return jsonify({"ok": False, "error": "تعذر إتمام التسجيل، ربما البريد أو الاسم المستعار مستخدم مسبقاً."})
 
     session["user_id"] = uid
     return jsonify({"ok": True})
