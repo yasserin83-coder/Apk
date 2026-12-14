@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<title>CPM Garage — الدخول</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#070a12;--card:rgba(17,24,39,.88);--line:rgba(148,163,184,.16);--text:#f1f5ff;--muted:#91a0b8;--cyan:#38bdf8;--indigo:#6366f1;--danger:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Tajawal","Cairo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(800px 400px at 100% -10%,rgba(99,102,241,.24),transparent 60%),radial-gradient(600px 360px at 0 30%,rgba(14,165,233,.15),transparent 60%),var(--bg);color:var(--text);min-height:100vh;padding:20px 16px}
+.wrap{max-width:420px;margin:0 auto;min-height:90vh;display:flex;flex-direction:column;justify-content:center}.brand{text-align:center;font-weight:900;font-size:1.55rem;letter-spacing:.02em;background:linear-gradient(90deg,#e0f2fe,#38bdf8,#818cf8);-webkit-background-clip:text;color:transparent;margin-bottom:7px}.brand:before{content:'◈';display:inline-grid;place-items:center;width:34px;height:34px;margin-left:8px;border-radius:11px;color:#07111f;background:linear-gradient(135deg,#67e8f9,#818cf8);font-size:1rem;vertical-align:-5px}.sub{text-align:center;color:var(--muted);font-size:.88rem;margin-bottom:22px}.card{background:linear-gradient(145deg,rgba(20,29,48,.95),rgba(11,17,29,.94));border:1px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);backdrop-filter:blur(18px)}.tabs{display:flex;background:#080e1a;border:1px solid rgba(148,163,184,.11);border-radius:999px;padding:4px;margin-bottom:18px}.tab{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;padding:10px;border-radius:999px;cursor:pointer;font-size:.9rem}.tab.on{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff}.field{margin-bottom:12px;position:relative}input{width:100%;background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--text);font-size:.95rem;outline:none;text-align:right}input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,248,.1)}input::placeholder{color:#64748b}.eye{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font-size:.86rem}.btn{width:100%;border:0;border-radius:12px;padding:14px;margin-top:6px;font-weight:800;font-size:.95rem;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;box-shadow:0 9px 25px rgba(59,130,246,.22)}.err{color:#fda4af;font-size:.82rem;text-align:center;margin-top:12px;min-height:1.2em}.hint{color:var(--muted);font-size:.75rem;text-align:center;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">CPM GARAGE</div>
+  <div class="sub">أدواتك المتقدمة لإدارة حساب CPM</div>
+  <div class="card">
+    <div class="tabs">
+      <button type="button" class="tab on" id="tabL">تسجيل الدخول</button>
+      <button type="button" class="tab" id="tabR">حساب جديد</button>
+    </div>
+    <form id="form">
+      <div class="field"><input type="email" id="email" placeholder="البريد الإلكتروني" required autocomplete="username"/></div>
+      <div class="field">
+        <input type="password" id="pass" placeholder="كلمة المرور" required autocomplete="current-password"/>
+        <button type="button" class="eye" id="eye">إظهار</button>
+      </div>
+      <button type="submit" class="btn" id="go">دخول</button>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+  <p class="hint">افتح Mini App من بوت تلجرام باستخدام زر «فتح التطبيق»</p>
+</div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#070a12'); tg.setBackgroundColor('#070a12'); } catch(e){} }
+let mode = 'login';
+document.getElementById('tabL').onclick = () => { mode='login'; document.getElementById('tabL').classList.add('on'); document.getElementById('tabR').classList.remove('on'); document.getElementById('go').textContent='دخول'; };
+document.getElementById('tabR').onclick = () => { mode='register'; document.getElementById('tabR').classList.add('on'); document.getElementById('tabL').classList.remove('on'); document.getElementById('go').textContent='إنشاء الحساب'; };
+document.getElementById('eye').onclick = () => { const i=document.getElementById('pass'); i.type = i.type==='password'?'text':'password'; document.getElementById('eye').textContent=i.type==='password'?'إظهار':'إخفاء'; };
+function tgUser() { const initData=(tg&&tg.initData)||''; let tg_id=null,username='',first_name='',last_name=''; if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user){const u=tg.initDataUnsafe.user;tg_id=u.id;username=u.username||'';first_name=u.first_name||'';last_name=u.last_name||'';} return {initData,tg_id,username,first_name,last_name}; }
+document.getElementById('form').onsubmit = async (e) => { e.preventDefault(); const err=document.getElementById('err'); const email=document.getElementById('email').value.trim(); const password=document.getElementById('pass').value; const u=tgUser(); if(!u.initData&&!u.tg_id){err.textContent='افتح التطبيق من بوت تلجرام أولًا';return;} err.textContent=mode==='login'?'جارٍ تسجيل الدخول…':'جارٍ إنشاء الحساب…'; try { const res=await fetch(mode==='login'?'/api/cpm_login':'/api/cpm_register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,...u})}); const data=await res.json(); if(data.ok) location.href='/app'; else {let m=data.error||data.message||'تعذر تنفيذ الطلب';if(String(m).includes('EMAIL_EXISTS'))m='البريد مستخدم مسبقًا — جرّب تسجيل الدخول';if(String(m).toLowerCase().includes('load'))m='تعذر تجهيز الحساب — افتح اللعبة مرة ثم حاول الدخول';err.textContent=m;}} catch(ex){err.textContent=String(ex);} };
+</script>
+</body>
+</html>
